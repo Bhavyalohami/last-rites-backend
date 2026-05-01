@@ -6,6 +6,15 @@ const Setting = require('../models/settingModel');
 const FaqCategory = require('../models/faqCategoryModel');
 const FaqQuestion = require('../models/faqQuestionModel');
 const { validationResult } = require('express-validator');
+const {
+    fallbackSettings,
+    fallbackServices,
+    fallbackObituaries,
+    fallbackTestimonials,
+    fallbackFaqCategories,
+    fallbackFaqQuestions,
+    isDatabaseConnectionError
+} = require('../data/fallbackData');
 
 // Services
 exports.getServices = async (req, res) => {
@@ -13,6 +22,7 @@ exports.getServices = async (req, res) => {
         const services = await Service.getAllActive();
         res.json(services);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) return res.json(fallbackServices);
         res.status(500).json({ message: error.message });
     }
 };
@@ -25,6 +35,11 @@ exports.getServiceById = async (req, res) => {
         }
         res.json(service);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) {
+            const service = fallbackServices.find((item) => item.id === Number(req.params.id));
+            if (!service) return res.status(404).json({ message: 'Service not found' });
+            return res.json(service);
+        }
         res.status(500).json({ message: error.message });
     }
 };
@@ -35,6 +50,7 @@ exports.getObituaries = async (req, res) => {
         const obituaries = await Obituary.getAllActive();
         res.json(obituaries);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) return res.json(fallbackObituaries);
         res.status(500).json({ message: error.message });
     }
 };
@@ -47,6 +63,11 @@ exports.getObituaryById = async (req, res) => {
         }
         res.json(obituary);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) {
+            const obituary = fallbackObituaries.find((item) => item.id === Number(req.params.id));
+            if (!obituary) return res.status(404).json({ message: 'Obituary not found' });
+            return res.json(obituary);
+        }
         res.status(500).json({ message: error.message });
     }
 };
@@ -57,6 +78,7 @@ exports.getTestimonials = async (req, res) => {
         const testimonials = await Testimonial.getAllActive();
         res.json(testimonials);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) return res.json(fallbackTestimonials);
         res.status(500).json({ message: error.message });
     }
 };
@@ -83,6 +105,7 @@ exports.getSettings = async (req, res) => {
         const settings = await Setting.getAll();
         res.json(settings);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) return res.json(fallbackSettings);
         res.status(500).json({ message: error.message });
     }
 };
@@ -93,6 +116,7 @@ exports.getFaqCategories = async (req, res) => {
         const categories = await FaqCategory.getAllActive();
         res.json(categories);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) return res.json(fallbackFaqCategories);
         res.status(500).json({ message: error.message });
     }
 };
@@ -107,6 +131,12 @@ exports.getQuestionsByCategory = async (req, res) => {
         const questions = await FaqQuestion.getByCategory(categoryId);
         res.json({ category, questions });
     } catch (error) {
+        if (isDatabaseConnectionError(error)) {
+            const category = fallbackFaqCategories.find((item) => item.id === Number(categoryId));
+            if (!category) return res.status(404).json({ message: 'Category not found' });
+            const questions = fallbackFaqQuestions.filter((item) => item.category_id === Number(categoryId));
+            return res.json({ category, questions });
+        }
         res.status(500).json({ message: error.message });
     }
 };
@@ -120,6 +150,11 @@ exports.getQuestionById = async (req, res) => {
         }
         res.json(question);
     } catch (error) {
+        if (isDatabaseConnectionError(error)) {
+            const question = fallbackFaqQuestions.find((item) => item.id === Number(id));
+            if (!question) return res.status(404).json({ message: 'Question not found' });
+            return res.json(question);
+        }
         res.status(500).json({ message: error.message });
     }
 };
